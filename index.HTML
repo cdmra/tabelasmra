@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TABELA DE PREÇOS</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 15px;
+  background-color: #f4f6f9;
+}
+
+h2 {
+  text-align: center;
+  margin-bottom: 15px;
+}
+
+#search {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+  margin-bottom: 15px;
+  box-sizing: border-box;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  font-size: 14px;
+}
+
+th, td {
+  padding: 12px 8px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  background-color: #002060;
+  color: white;
+  font-weight: 600;
+}
+
+tr:nth-child(even) {
+  background-color: #f9fafb;
+}
+
+.low-stock {
+  color: red;
+  font-weight: bold;
+}
+
+@media (min-width: 768px) {
+  body {
+    max-width: 1000px;
+    margin: auto;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<h2>TABELA DE PREÇOS</h2>
+
+<input type="text" id="search" placeholder="Buscar produto...">
+
+<div class="table-container">
+<table id="priceTable">
+  <thead>
+    <tr>
+      <th>Temperatura</th>
+      <th>Acabamento</th>
+      <th>Ger. Categorias</th>
+      <th>Família</th>
+      <th>Código</th>
+      <th>Nome Produto</th>
+      <th>Unidade</th>
+      <th>Peso Médio</th>
+      <th>Estoque</th>
+      <th>Preço</th>
+    </tr>
+  </thead>
+  <tbody id="tableBody">
+  </tbody>
+</table>
+</div>
+
+<script>
+
+// 🔹 CARREGAR EXCEL
+fetch("dados.xlsx")
+  .then(response => response.arrayBuffer())
+  .then(data => {
+
+    const workbook = XLSX.read(data, { type: "array" });
+    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(sheet);
+
+    const tbody = document.getElementById("tableBody");
+    tbody.innerHTML = "";
+
+    json.forEach(item => {
+
+      let estoqueClass = item.Estoque <= 5 ? "low-stock" : "";
+
+      let precoFormatado = item.Preço;
+      if (typeof item.Preço === "number") {
+        precoFormatado = item.Preço.toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL"
+        });
+      }
+
+      let tr = `
+        <tr>
+          <td>${item.Temperatura || ""}</td>
+          <td>${item.Acabamento || ""}</td>
+          <td>${item["Ger. Categorias"] || ""}</td>
+          <td>${item.Família || ""}</td>
+          <td>${item.Código || ""}</td>
+          <td>${item["Nome Produto"] || ""}</td>
+          <td>${item.Unidade || ""}</td>
+          <td>${item["Peso Médio"] || ""}</td>
+          <td class="${estoqueClass}">${item.Estoque || ""}</td>
+          <td>${precoFormatado || ""}</td>
+        </tr>
+      `;
+
+      tbody.innerHTML += tr;
+    });
+
+  })
+  .catch(error => {
+    console.error("Erro ao carregar Excel:", error);
+  });
+
+
+// 🔹 BUSCA
+document.getElementById("search").addEventListener("keyup", function() {
+  let filter = this.value.toLowerCase();
+  let rows = document.querySelectorAll("#priceTable tbody tr");
+
+  rows.forEach(row => {
+    let text = row.innerText.toLowerCase();
+    row.style.display = text.includes(filter) ? "" : "none";
+  });
+});
+
+</script>
+
+</body>
+</html>
+
